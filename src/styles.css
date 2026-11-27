@@ -1,0 +1,18 @@
+@font-face {
+  font-family: Inter;
+  src: local('Inter');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  font-family: Inter, system-ui, sans-serif;
+  color: #141c31;
+  background: #f7f6fb;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .56; }
+button:focus-visible { outline: 3px solid #3b6fd4; outline-offset: 3px; }

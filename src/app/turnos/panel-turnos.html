@@ -1,0 +1,108 @@
+<header class="encabezado">
+  <time class="fecha-hora" [attr.datetime]="ahora().toISOString()">{{ fechaHora() }}</time>
+  <span class="marca"><span class="icono-marca" aria-hidden="true">+</span> Farmacia Central</span>
+</header>
+
+<main class="panel" aria-label="Turnos de farmacia">
+  @if (mensajeError()) {
+    <div class="aviso" role="alert">
+      <span>{{ mensajeError() }}</span>
+      <button type="button" (click)="actualizar()" [disabled]="enCurso()">Volver a consultar</button>
+    </div>
+  }
+  @if (!estado() && enCurso()) {
+    <p role="status" class="cargando">Consultando turnos.</p>
+  }
+
+  <section class="emision" aria-label="Emisión de turnos">
+    <div>
+      <strong>Emitir turno</strong>
+      @if (codigoEmitido()) {
+        <p class="emitido" role="status">Turno emitido: <strong>{{ codigoEmitido() }}</strong></p>
+      }
+    </div>
+    <div class="acciones">
+      <button class="emitir" type="button" [disabled]="enCurso() || !estado() || !!mensajeError()"
+        (click)="emitir('obraSocial')">Obra social</button>
+      <button class="emitir" type="button" [disabled]="enCurso() || !estado() || !!mensajeError()"
+        (click)="emitir('particular')">Particular</button>
+    </div>
+  </section>
+
+  @let estadoPanel = estado();
+  @for (caja of cajas; track caja.tipo) {
+    @let fila = filasVisibles()?.[caja.tipo];
+    @let actual = fila?.actual;
+    @let proximo = fila?.proximos?.[0];
+    @let maximoLlamados = estadoPanel?.maximoLlamados ?? 0;
+    @let limiteAlcanzado = !!actual && actual.cantidadLlamados >= maximoLlamados;
+    <section class="fila" [class.particular]="caja.tipo === 'particular'" [attr.aria-label]="caja.titulo">
+      <div class="datos-fila">
+        <div class="titulo-fila"><h1>{{ caja.titulo }}</h1><span class="caja">{{ caja.nombre }}</span></div>
+        <p>{{ fila?.cantidadEnEspera ?? '-' }} en espera</p>
+      </div>
+      <div class="actual" role="status" aria-atomic="true">
+        <span>{{ !actual && proximo ? 'Próximo turno' : 'Turno actual' }}</span>
+        <strong>{{ actual?.codigo ?? proximo?.codigo ?? '—' }}</strong>
+        @if (actual) {
+          <span>Llamados: {{ actual.cantidadLlamados }} de {{ maximoLlamados }}</span>
+        }
+      </div>
+      <button class="siguiente" type="button" [attr.aria-label]="'Siguiente turno: ' + caja.titulo"
+        [disabled]="enCurso() || !fila || !!mensajeError() || (!actual && !fila.cantidadEnEspera)"
+        (click)="procesar(caja.tipo, 'siguiente')">Siguiente turno</button>
+      @if (actual) {
+        <div class="acciones acciones-fila">
+          @if (limiteAlcanzado) {
+            <span>Máximo de llamados alcanzado.</span>
+          } @else if (actual.cantidadLlamados + 1 === maximoLlamados) {
+            <span>Al volver a llamar, se marcará ausente y la caja avanzará.</span>
+          } @else {
+            <span>Si no se presenta, podés pasar al siguiente.</span>
+          }
+          <button type="button" [disabled]="enCurso() || !!mensajeError() || limiteAlcanzado"
+            (click)="procesar(caja.tipo, 'rellamar')">Llamar</button>
+          <button type="button" [disabled]="enCurso() || !!mensajeError()"
+            (click)="procesar(caja.tipo, 'marcarAusente')">Marcar ausente</button>
+          <button type="button" [disabled]="enCurso() || !!mensajeError()"
+            (click)="procesar(caja.tipo, 'finalizar')">Finalizar</button>
+        </div>
+      }
+      @if (fila) {
+        <div class="turnos-fila">
+          <h2>Próximos turnos</h2>
+          @if (fila.proximos.length === 0) {
+            <p>No hay turnos en espera.</p>
+          } @else {
+            <ul class="lista-turnos" [attr.aria-label]="'Próximos turnos: ' + caja.titulo">
+              @for (turno of fila.proximos; track turno.id) {
+                <li>
+                  <strong>{{ turno.codigo }}</strong>
+                  <span>En espera</span>
+                </li>
+              }
+            </ul>
+            @if (fila.cantidadEnEspera > fila.proximos.length) {
+              <p>Más turnos en espera: {{ fila.cantidadEnEspera - fila.proximos.length }}</p>
+            }
+          }
+          <div class="historial-turnos">
+            <h2>Finalizados y ausentes</h2>
+            @if (fila.cerrados.length === 0) {
+              <p>Todavía no hay turnos finalizados ni ausentes.</p>
+            } @else {
+              <ul class="lista-turnos" [attr.aria-label]="'Finalizados y ausentes: ' + caja.titulo">
+                @for (turno of fila.cerrados; track turno.id) {
+                  <li [attr.data-estado]="turno.estado">
+                    <strong>{{ turno.codigo }}</strong>
+                    <span>{{ etiquetasEstado[turno.estado] }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+</main>

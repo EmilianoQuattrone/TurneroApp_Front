@@ -1,0 +1,14 @@
+# Dependencias y salidas generadas
+/node_modules/
+/dist/
+/out-tsc/
+/.angular/
+/coverage/
+
+# Archivos locales
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
